@@ -2,6 +2,8 @@
 from controller.formatting import Formatting
 from model.scenario import Scenario
 from model.turn_log import TurnLog
+from model.battle_engine import BattleEngine
+from model.creature import Creature
 
 class CharacterTurn:
     @staticmethod
@@ -10,6 +12,8 @@ class CharacterTurn:
         abr = char._abr
         old_space = scenario._positions[abr]
         new_space = old_space
+        did_attack = False
+        damage = -1
 
         if tutorial: # TODO: finish implementing tutorial
             print("You have 2 actions per turn.")
@@ -30,52 +34,70 @@ class CharacterTurn:
                 actions_remaining -= 1
                 list_options = True
             elif option == "2":
-                CharacterTurn.melee_attack(scenario, user_input)
-                actions_remaining -= 1
+                enemy = CharacterTurn.melee_attack(scenario, user_input)
+                if isinstance(enemy, Creature): 
+                    actions_remaining -= 1
+                    did_attack, damage, is_scenario_over = BattleEngine.attack(scenario, char, "melee", enemy)
+                    if damage == - 1:
+                        if did_attack:
+                            print(f"You missed.\n")
+                    else:
+                        print(f"You dealt {damage} damage.\n")
+                    if is_scenario_over:
+                        return
                 list_options = True
             else:
                 print("\nInvalid input. Type the number cooresponding with the option you want.")
                 list_options = False
 
-        log = TurnLog(char._name, old_space, new_space)
+        log = TurnLog(char._name, old_space, new_space, did_attack, damage)
         return log
 
     @staticmethod
-    def melee_attack(scenario: Scenario, user_input=input): # TODO: implement actual attacking
+    def melee_attack(scenario: Scenario, user_input=input): # TODO: implement damage and health
         char = scenario._character
-        cur_space = scenario._positions[char._abr]
+        cur_pos = scenario._positions[char._abr]
         enemies = scenario._enemies
         positions = scenario._positions
 
-        print(f"\nYou are currently on space {cur_space}:")
-        print(Formatting.display_board(scenario))
-        print("\nType the number of the enemy you would like to attack.")
         num = 1
         nums = []
-        for enemy in enemies:
-            print(f"{num}. {enemy._name} ({enemy._abr})")
-            nums.append(num)
-            num += 1
-
-        while True:
-            choice = user_input("Enemy: ").strip()
-            for n in nums:
-                if choice == f"{n}":
-                    enemy = enemies[n-1]
-                    print(f"\nYou attack {enemy._name}.\n")
-                    return
-            print("\nInvalid input. Type the number cooresponding with the enemy you want.")
+        options = []
+        for enemy in enemies:            
+            enemy_abr = enemy._abr
+            enemy_pos = positions[enemy_abr]
+            if(enemy_pos - 1 == cur_pos or enemy_pos + 1 == cur_pos):
+                options.append(f"{num}. {enemy._name} ({enemy_abr})")
+                nums.append(num)
+                num += 1
+        if num > 1:
+            print(f"\nYou are currently on space {cur_pos}:")
+            print(Formatting.display_board(scenario))
+            print("\nType the number of the enemy you would like to attack.")
+            for option in options:
+                print(option)
+            while True:
+                choice = user_input("Enemy: ").strip()
+                for n in nums:
+                    if choice == f"{n}":
+                        enemy = enemies[n-1]
+                        print(f"\nYou attack {enemy._name}.")
+                        return enemy
+                print("\nInvalid input. Type the number cooresponding with the enemy you want.")
+        else:
+            print("\nThere are no enemies in range (on an adjacent space).\n")
+            return "None"
 
     @staticmethod
     def move(scenario: Scenario, user_input=input) -> int:
         char = scenario._character
-        cur_space = scenario._positions[char._abr]
+        cur_pos = scenario._positions[char._abr]
         max_spaces = scenario._spaces
 
-        print(f"\nYou are currently on space {cur_space}:")
+        print(f"\nYou are currently on space {cur_pos}:")
         print(Formatting.display_board(scenario))
         print("Type the direction (+/-) and number of spaces you want to move.")
-        new_space = cur_space
+        new_space = cur_pos
 
         while True:
             movement = user_input("Move: ").strip()

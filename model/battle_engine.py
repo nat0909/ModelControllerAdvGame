@@ -7,7 +7,6 @@ class BattleEngine():
     @staticmethod
     def enemy_turn(scenario: Scenario):
         char_abr = scenario._character._abr
-        char_dex = scenario._character._dex
         positions = scenario._positions
         spaces = scenario._spaces
         battle_log = []
@@ -16,29 +15,36 @@ class BattleEngine():
             abr = enemy._abr
             old_pos = positions[abr]
             new_pos, attack_type = enemy.perform_turn(positions, char_abr, spaces)
+            did_attack = False
+            dmg = -1
+
             scenario.update_position(abr, new_pos)
-            # hit, dmg = BattleEngine.attack(scenario, enemy, attack_type, char_dex)
-                        
-            log = TurnLog(enemy._name, old_pos, new_pos)
+            did_attack, dmg, scenario_over = BattleEngine.attack(scenario, enemy, attack_type, scenario._character)
+
+            log = TurnLog(enemy._name, old_pos, new_pos, did_attack, dmg)
             battle_log.append(log)
+            if scenario_over: break
+            
         return battle_log
 
     @staticmethod
-    def attack(scenario: Scenario, creature: Creature, attack_type: str, opp_dex: int): # NOTE: not tested yet
+    def attack(scenario: Scenario, attacker: Creature, attack_type: str, target: Creature): # NOTE: not tested yet
+        """Return if the attack hit, the damage dealt (-1 if attack missed), and if the scenario is over"""
+        target_dex = target._dex
         acc = 0
-        dmg = 0
-        if attack_type == "melee_attack":
-            acc = creature._melee_acc
-            dmg = creature._melee_dmg
-        elif attack_type == "ranged_attack":
-            acc = creature._ranged_acc
-            dmg = creature._ranged_dmg
+        base_dmg = 0
+        if attack_type == "melee":
+            acc = attacker._melee_acc
+            base_dmg = attacker._melee_dmg
+        elif attack_type == "ranged":
+            acc = attacker._ranged_acc
+            base_dmg = attacker._ranged_dmg
 
-        if random.randint(0,9) + acc - opp_dex > 0: # hit
-            scenario.damage(creature, dmg)
-            return True, dmg
+        if random.randint(0,9) + acc - target_dex > 0: # hit
+            dmg_dealt, is_over = scenario.damage(target, base_dmg)
+            return True, dmg_dealt, is_over
         else:
-            return False, -1
+            return True, -1, False
 
     @staticmethod
     def heal(scenario: Scenario, creature: Creature, heal: int):

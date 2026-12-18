@@ -5,13 +5,9 @@ class HelperFunctions():
     @staticmethod
     def interpret_input(input, options: list):
         """Find the option that best matches the input.
-        
         Args:
             input: The variable checked with.
-            options: Variables to check against. 
-            
-        Returns: 
-            The variable in options that best matches input."""
+            options: Variables to check against."""
 
         options_copy = copy.deepcopy(options)
 
@@ -31,3 +27,5 @@ class HelperFunctions():
             return "Invalid input"
         else:
             return "Unclear input"
+
+        

@@ -1,7 +1,8 @@
 from model.creature import Creature
 
 class Character(Creature):
-    def __init__(self, name: str, character_class: str, max_hit_points: int, dexterity: int, speed: int, melee_accuracy: int, melee_damage: int, ranged_accuracy: int, ranged_damage: int):
+    def __init__(self, name: str, character_class: str, max_hit_points: int, dexterity: int, speed: int, 
+    melee_accuracy: int, melee_damage: int, ranged_accuracy: int, ranged_damage: int):
         super().__init__(
             name, 
             name[0:2].upper(), # abreviation

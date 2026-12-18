@@ -21,9 +21,9 @@ class Enemy(Creature):
         attack_type = "none"
         new_pos = self.move_towards(positions, char_abr, spaces)
         if new_pos == enemy_pos + 1 or new_pos == enemy_pos - 1:
-            attack_type = "melee_attack"
+            attack_type = "melee"
         elif abs(pos - enemy_pos) <= 20:
-            attack_type = "ranged_attack"
+            attack_type = "ranged"
 
         return new_pos, attack_type
 
